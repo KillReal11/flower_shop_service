@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 
-from flowers.management.commands.load_test_data import EVENT_TITLES, INTERVALS, get_bouquets
-from flowers.models import Bouquet, BudgetInterval, Event
+from catalog.management.commands.load_test_data import EVENT_TITLES, INTERVALS, get_bouquets
+from catalog.models import Bouquet, BudgetInterval, Event
 
 
 class Command(BaseCommand):

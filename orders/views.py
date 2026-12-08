@@ -1,45 +1,9 @@
-from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 
-from flowers.models import Bouquet, BudgetInterval, ConsultationRequest, Event, Order, PromoCode
+from catalog.models import Bouquet
 
-from .forms import ConsultationRequestForm
-
-
-def index(request):
-    bouquets = Bouquet.objects.filter(is_recommended=True).order_by("id")[:3]
-    return render(request, "index.html", {"bouquets": bouquets})
-
-
-def card(request, slug):
-    bouquet = get_object_or_404(Bouquet, slug=slug)
-    return render(request, "card.html", {"bouquet": bouquet})
-
-
-def catalog(request):
-    bouquets = Bouquet.objects.order_by("id")
-    return render(request, "catalog.html", {"bouquets": bouquets})
-
-
-def consultation(request):
-    if request.method == "POST":
-        form = ConsultationRequestForm(request.POST)
-        if form.is_valid():
-            phone = form.cleaned_data["client_phone"]
-            already_waiting = ConsultationRequest.objects.filter(
-                client_phone=phone, status="new"
-            ).exists()
-            if not already_waiting:
-                form.save()
-            messages.success(request, "Заявка отправлена! Мы скоро вам перезвоним.")
-        else:
-            messages.error(request, "Не удалось отправить заявку. Проверьте номер телефона.")
-        return redirect(f"{reverse('index')}#consultation")
-
-    form = ConsultationRequestForm()
-    return render(request, "consultation.html", {"form": form})
+from .models import Order, PromoCode
 
 
 def create_order(request, bouquet_id):
@@ -52,7 +16,7 @@ def create_order(request, bouquet_id):
         delivery_time = request.POST.get("orderTime", "").strip()
 
         if not all([client_name, client_phone, delivery_address, delivery_time]):
-            error_message = "Пожалуйста, заполните все поля формы доставки!"
+            error_message = "Пожалуйста, заполните все поля формы заказа!"
             return render(
                 request, "order.html", {"bouquet": bouquet, "error_message": error_message}
             )
@@ -94,7 +58,7 @@ def order_payment(request, order_id):
                     )
                     order.save()
                 except PromoCode.DoesNotExist:
-                    promo_error = "Промокод не существует или истек"
+                    promo_error = "Промокод не действует или истек"
                     order.promocode = None
                     order.total_price = order.bouquet.price
                     order.save()
@@ -121,50 +85,3 @@ def order_payment(request, order_id):
         "order-step.html",
         {"order": order, "promo_error": promo_error, "payment_error": payment_error},
     )
-
-
-def quiz_event(request):
-    if request.method == "POST":
-        event_id = request.POST.get("event_id")
-        if not event_id:
-            return redirect("quiz")
-        request.session["quiz_event_id"] = event_id
-        return redirect("quiz_step")
-
-    events = Event.objects.all()
-    return render(request, "quiz.html", {"events": events})
-
-
-def quiz_budget(request):
-    if "quiz_event_id" not in request.session:
-        return redirect("quiz")
-
-    if request.method == "POST":
-        budget_id = request.POST.get("budget_id")
-        if not budget_id:
-            return redirect("quiz_step")
-        request.session["quiz_budget_id"] = budget_id
-        return redirect("result")
-
-    budgets = BudgetInterval.objects.all()
-    return render(request, "quiz-step.html", {"budgets": budgets})
-
-
-def quiz_result(request):
-    event_id = request.session.get("quiz_event_id")
-    budget_id = request.session.get("quiz_budget_id")
-
-    if not (event_id and budget_id):
-        return redirect("quiz")
-
-    budget = get_object_or_404(BudgetInterval, pk=budget_id)
-    bouquet = Bouquet.objects.filter(
-        events__id=event_id,
-        price__gte=budget.min_price,
-        price__lte=budget.max_price,
-    ).first()
-
-    request.session.pop("quiz_event_id", None)
-    request.session.pop("quiz_budget_id", None)
-
-    return render(request, "result.html", {"bouquet": bouquet})

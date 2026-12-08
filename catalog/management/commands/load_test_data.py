@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.files import File
 from django.core.management.base import BaseCommand
 
-from flowers.models import Bouquet, BudgetInterval, Event
+from catalog.models import Bouquet, BudgetInterval, Event
 
 EVENT_TITLES = ["День рождения", "Свадьба", "Без повода"]
 INTERVALS = [
