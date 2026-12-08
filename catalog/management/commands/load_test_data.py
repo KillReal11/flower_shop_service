@@ -5,6 +5,7 @@ from django.core.files import File
 from django.core.management.base import BaseCommand
 
 from catalog.models import Bouquet, BudgetInterval, Event
+from shops.models import Shop
 
 EVENT_TITLES = ["День рождения", "Свадьба", "Без повода"]
 INTERVALS = [
@@ -12,6 +13,11 @@ INTERVALS = [
     {"title": "1 000 - 5 000 руб", "min_price": 1000, "max_price": 5000, "sort_order": 2},
     {"title": "От 5 000 руб", "min_price": 5000, "max_price": 99999, "sort_order": 3},
     {"title": "Не важно", "min_price": 0, "max_price": 99999, "sort_order": 4},
+]
+SHOPS = [
+    {"address": "ул. Пушкинская, 69", "phone": "+79111744460", "sort_order": 1},
+    {"address": "ул. Жукова, 13", "phone": "+79112855571", "sort_order": 2},
+    {"address": "ул. Красная, 384", "phone": "+79113966682", "sort_order": 3},
 ]
 
 
@@ -175,6 +181,7 @@ class Command(BaseCommand):
         self.stdout.write("Начало загрузки тестовых данных...")
         events = self.create_events()
         self.create_intervals()
+        self.create_shops()
         self.create_bouquets(events)
         self.stdout.write(self.style.SUCCESS("Тестовые данные успешно загружены!"))
 
@@ -199,6 +206,15 @@ class Command(BaseCommand):
             )
             if created:
                 self.stdout.write(f"Создан интервал бюджета: {interval.title}")
+
+    def create_shops(self):
+        for data in SHOPS:
+            shop, created = Shop.objects.get_or_create(
+                address=data["address"],
+                defaults={"phone": data["phone"], "sort_order": data["sort_order"]},
+            )
+            if created:
+                self.stdout.write(f"Создан магазин: {shop.address}")
 
     def create_bouquets(self, events):
         img_dir = os.path.join(settings.BASE_DIR, "static", "img")
