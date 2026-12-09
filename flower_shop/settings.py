@@ -34,7 +34,10 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "phonenumber_field",
-    "flowers",
+    "catalog",
+    "orders",
+    "consultations",
+    "shops",
 ]
 
 MIDDLEWARE = [
@@ -61,7 +64,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "flowers.context_processors.shops",
+                "shops.context_processors.shops",
             ],
         },
     },
